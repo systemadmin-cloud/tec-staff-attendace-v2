@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Attendance - ALOG upload</title>
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #5b6b7a;
+      --line: #d5dde5;
+      --bg: #f4f7fa;
+      --panel: #ffffff;
+      --blue: #1f5f8b;
+      --blue-dark: #174866;
+      --green: #1e7a4c;
+      --red: #b3261e;
+      --amber: #8a5a00;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: .2px; }
+    .sub { margin: 0 0 14px; color: var(--muted); }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 5px; }
+    .hint { color: var(--muted); font-size: 12px; margin: -1px 0 10px; }
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      resize: vertical;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      color: var(--ink);
+      background: #fbfdff;
+    }
+    textarea:focus, input[type="password"]:focus { outline: 2px solid #9cc3df; border-color: var(--blue); }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .row > div { flex: 1 1 210px; }
+    input[type="password"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .check { display: flex; align-items: center; gap: 7px; font-weight: 600; padding-bottom: 8px; }
+    .check input { width: 16px; height: 16px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    button {
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--blue);
+      color: #fff;
+    }
+    button:hover { background: var(--blue-dark); }
+    button.secondary { background: #fff; color: var(--blue); border-color: #9cc3df; }
+    button.secondary:hover { background: #eef6fb; }
+    button:disabled { opacity: .55; cursor: default; }
+    .file-row { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+    .file-row span { color: var(--muted); font-size: 12px; }
+    #status { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 6px; }
+    #status.work { display: block; background: #eef6fb; color: var(--blue-dark); }
+    #status.ok { display: block; background: #e9f6ee; color: var(--green); }
+    #status.bad { display: block; background: #fdecea; color: var(--red); }
+    #result { display: none; }
+    .month {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--blue);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 9px;
+      background: #fff;
+    }
+    .month.warn { border-left-color: var(--amber); }
+    .month.err { border-left-color: var(--red); }
+    .month h3 { margin: 0 0 4px; font-size: 14px; }
+    .stats { color: var(--muted); font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #edf1f5; }
+    th { color: var(--muted); font-weight: 600; }
+    .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+    .error { color: var(--red); font-weight: 600; }
+    .warn-text { color: var(--amber); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Daily Attendance &mdash; ALOG upload</h1>
+    <p class="sub">Paste the ALOG export below. Each month is written to its own tab (NOV26, DEC26 &hellip;) and only empty In / Out cells are filled.</p>
+
+    <div class="panel">
+      <label for="alog">ALOG text</label>
+      <p class="hint">Tab-separated columns: No, TMNo, EnNo, Name, GMNo, Mode, In/Out, Antipass, ProxyWork, DateTime. A .txt or .tsv file can be loaded below.</p>
+
+      <div class="file-row">
+        <input type="file" id="file" accept=".txt,.tsv,.csv,text/plain">
+        <span>Load ALOG file into the box (optional)</span>
+      </div>
+
+      <textarea id="alog" spellcheck="false" placeholder="1&#9;1&#9;56&#9;PRASAD.A&#9;1&#9;FP&#9;DutyOn&#9;0&#9;0&#9;2026-12-01 08:31:00&#10;2&#9;1&#9;56&#9;PRASAD.A&#9;1&#9;FP&#9;DutyOff&#9;0&#9;0&#9;2026-12-01 17:41:00"></textarea>
+
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label for="secret">Secret</label>
+          <input type="password" id="secret" autocomplete="off" placeholder="Same value as WEB.SECRET">
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" id="dry" checked> Preview only (do not write)</label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="go">Check / upload</button>
+        <button type="button" class="secondary" id="clear">Clear</button>
+      </div>
+      <div id="status"></div>
+    </div>
+
+    <div id="result" class="panel"></div>
+
+    <p class="note">Tip: run <b>Attendance &gt; Repair all month sheets</b> once before the first upload, so every tab has the correct dates, Sundays and Late + L1 + L2 total.</p>
+  </div>
+
+  <script>
+    var $ = function (id) { return document.getElementById(id); };
+    var go = $('go'), clearBtn = $('clear'), statusEl = $('status'), resultEl = $('result');
+
+    function setStatus(kind, text) {
+      statusEl.className = kind;
+      statusEl.textContent = text;
+    }
+
+    function esc(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function monthName(m) {
+      if (!m || !m.month) return 'Month';
+      var names = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+      return names[m.month - 1] + ' ' + m.year;
+    }
+
+    function render(data) {
+      resultEl.style.display = 'block';
+      if (!data || !data.ok) {
+        resultEl.innerHTML = '<p class="error">' + esc(data && data.error ? data.error : 'Upload failed.') + '</p>';
+        return;
+      }
+      var html = '<p style="margin:0 0 10px;font-weight:600">' +
+        (data.dryRun ? 'Preview finished &mdash; nothing was written.' : 'Upload finished.') + '</p>';
+      (data.months || []).forEach(function (m) {
+        var cls = m.error ? 'month err' : ((m.overflowFailed || m.unmatched && m.unmatched.length) ? 'month warn' : 'month');
+        html += '<div class="' + cls + '">';
+        html += '<h3>' + esc(m.sheet || monthName(m)) + '</h3>';
+        if (m.error) {
+          html += '<div class="error">' + esc(m.error) + '</div></div>';
+          return;
+        }
+        if (m.willCreate) {
+          html += '<div class="stats">Will be created. About ' + esc(m.filled) + ' cell(s) would be written.</div></div>';
+          return;
+        }
+        var bits = [];
+        if (m.created) bits.push('new tab created');
+        if (m.repaired) bits.push('layout repaired');
+        bits.push((data.dryRun ? 'would fill ' : 'filled ') + (m.filled || 0) + ' cell(s)');
+        bits.push((m.kept || 0) + ' already present');
+        if (m.overflow) bits.push(m.overflow + ' overflow row(s)');
+        if (m.overflowMoved) bits.push(m.overflowMoved + ' moved');
+        if (m.overflowFailed) bits.push(m.overflowFailed + ' could not be moved');
+        html += '<div class="stats">' + esc(bits.join(' &middot; ').replace(/&middot;/g, '\u00b7')) + '</div>';
+
+        if (m.unmatched && m.unmatched.length) {
+          html += '<div class="warn-text" style="margin-top:6px">Codes not found in this tab: ' + esc(m.unmatched.join(', ')) + '</div>';
+        }
+        if (m.changes && m.changes.length) {
+          html += '<table><thead><tr><th>Day</th><th>Code</th><th>Name</th><th>Field</th><th>New</th><th>Old</th></tr></thead><tbody>';
+          m.changes.forEach(function (c) {
+            html += '<tr><td>' + esc(c.day) + '</td><td>' + esc(c.code) + '</td><td>' + esc(c.name) +
+                    '</td><td>' + esc(c.field) + '</td><td>' + esc(c.time) + '</td><td>' + esc(c.old || '') + '</td></tr>';
+          });
+          html += '</tbody></table>';
+        }
+        html += '</div>';
+      });
+      resultEl.innerHTML = html;
+    }
+
+    function run() {
+      var text = $('alog').value.trim();
+      var secret = $('secret').value;
+      var dry = $('dry').checked;
+      if (!text) { setStatus('bad', 'Paste the ALOG text first.'); return; }
+      if (!secret) { setStatus('bad', 'Enter the secret.'); return; }
+
+      go.disabled = true;
+      setStatus('work', dry ? 'Checking...' : 'Uploading...');
+      resultEl.style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function (data) {
+          go.disabled = false;
+          render(data);
+          if (data && data.ok) {
+            var total = 0;
+            (data.months || []).forEach(function (m) { total += (m.filled || 0); });
+            setStatus('ok', (data.dryRun ? 'Preview ready: ' : 'Done: ') + total + ' cell(s) ' +
+              (data.dryRun ? 'would be filled.' : 'filled.'));
+          } else {
+            setStatus('bad', data && data.error ? data.error : 'Upload failed.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          go.disabled = false;
+          setStatus('bad', 'Script error: ' + (err && err.message ? err.message : err));
+        })
+        .processAlog(text, secret, dry);
+    }
+
+    go.addEventListener('click', run);
+
+    clearBtn.addEventListener('click', function () {
+      $('alog').value = '';
+      resultEl.style.display = 'none';
+      statusEl.className = '';
+      statusEl.textContent = '';
+      $('file').value = '';
+    });
+
+    $('file').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        $('alog').value = String(reader.result || '');
+        setStatus('work', 'Loaded ' + f.name + ' (' + Math.round(f.size / 1024) + ' KB).');
+      };
+      reader.onerror = function () { setStatus('bad', 'Could not read the file.'); };
+      reader.readAsText(f);
+    });
+  </script>
+</body>
+</html>
