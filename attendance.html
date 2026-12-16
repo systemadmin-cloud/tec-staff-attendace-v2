@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance Report — Thangavelu Engineering College</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<link rel="stylesheet" href="assets/common.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <img src="assets/logo.jpg" alt="Thangavelu Engineering College logo" />
+    <div class="titles">
+      <h1>THANGAVELU ENGINEERING COLLEGE</h1>
+      <div class="doc-title">Attendance Report</div>
+    </div>
+  </div>
+  <nav class="pagebar"><a href="index.html">&#8962; Home</a><a href="admin.html">Admin dashboard</a><a href="attendance.html" class="here">Attendance Report</a></nav>
+  <p class="sub">Runs entirely in your browser — nothing is uploaded anywhere. Set up the staff master once, then process any month's punch export against it.</p>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="master">1. Staff master</button>
+    <button class="tab-btn" data-tab="report">2. Attendance report</button>
+    <button class="tab-btn" data-tab="matrix">3. Monthly matrix (college format)</button>
+  </div>
+
+  <div class="panel active" id="panel-master">
+    <p class="hint">Every staff member's employee code, name, department, employment type and designation. Click any cell to edit. This list is used to attach the department to each attendance record. Saved automatically in this browser.</p>
+    <div class="toolbar">
+      <input type="text" id="masterSearch" placeholder="Search code, name or dept…" />
+      <span style="flex:1"></span>
+      <button id="addStaffBtn">+ Add staff</button>
+      <button id="importMasterBtn">Import from file</button>
+      <button class="primary" id="exportMasterBtn">Export staff list (.xlsx)</button>
+      <input type="file" id="masterFileInput" accept=".xlsx,.xls,.csv" style="display:none" />
+    </div>
+
+    <div class="toolbar hidden" id="addStaffForm" style="background:var(--paper-card); border:1px solid var(--line); border-radius:6px; padding:14px;">
+      <input type="text" id="newStaffCode" placeholder="Emp code" style="width:90px" />
+      <input type="text" id="newStaffName" placeholder="Faculty / staff name" style="min-width:200px" />
+      <input type="text" id="newStaffDept" list="deptList" placeholder="Dept (pick or type new)" style="width:170px" />
+      <datalist id="deptList"></datalist>
+      <select id="newStaffType">
+        <option value="FULL TIME">FULL TIME</option>
+        <option value="PART TIME">PART TIME</option>
+      </select>
+      <input type="text" id="newStaffDesignation" placeholder="Designation" style="width:170px" />
+      <button class="primary" id="confirmAddStaffBtn">Add to Dept group</button>
+      <button id="cancelAddStaffBtn">Cancel</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:90px">Emp code</th><th>Faculty / staff name</th><th style="width:160px">Dept</th><th style="width:110px">Type</th><th style="width:160px">Designation</th><th style="width:70px">Remove</th></tr>
+        </thead>
+        <tbody id="masterBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-report">
+    <div class="dropzone" id="dropzone">
+      <div class="punch">⏱</div>
+      <h2>Drop the raw punch export here, or click to choose a file</h2>
+      <p>Accepts .xlsx/.xls or a tab-separated .txt/.csv export with No / EnNo / Name / Mode / In-Out / DateTime columns</p>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.txt" />
+    </div>
+    <div class="status-line" id="statusLine"></div>
+    <div class="dropzone" id="sheetSync" style="cursor:default;margin-top:16px;padding:18px 20px;text-align:left;">
+      <h2>Update Google Sheet from this file (adds only entries not listed yet)</h2>
+      <div class="toolbar" style="margin:8px 0 0;">
+        <input type="text" id="syncUrl" placeholder="Apps Script web app URL (…/exec) - only needed outside Apps Script" style="min-width:380px;flex:1" />
+        <input type="password" id="syncSecret" placeholder="Secret" style="width:140px" />
+        <button id="syncPreviewBtn">Preview</button>
+        <button class="primary" id="syncSendBtn">Send to sheet</button>
+      </div>
+      <div class="status-line" id="syncStatus"></div>
+      <pre id="syncDetail" style="font-size:12px;white-space:pre-wrap;margin:6px 0 0;"></pre>
+    </div>
+
+
+    <div id="results" class="hidden">
+      <div class="summary-grid" id="summaryGrid"></div>
+
+      <div class="toolbar">
+        <input type="text" id="searchBox" placeholder="Search name, code or dept…" />
+        <select id="issueFilter">
+          <option value="all">All records</option>
+          <option value="ok">OK only</option>
+          <option value="issue">Flagged only</option>
+          <option value="unmapped">No department assigned</option>
+        </select>
+        <span style="flex:1"></span>
+        <button class="primary" id="downloadDetailBtn">Download report (.xlsx)</button>
+      </div>
+      <p class="hint" id="rowCountHint"></p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th><th>EnNo</th><th>Name</th><th>Dept</th><th>Designation</th>
+              <th>First DutyOn</th><th>Last DutyOff</th><th>Working hours</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-matrix">
+    <p class="hint">Rebuilds your college's exact monthly sheet — one row per staff, a 9-column block (In / Out / HRS Worked / Late / L1 / L2 / Present / Absent / ONE ENTRY) for every working day, a 6-column red block for every Sunday / holiday, and Consolidated totals (Late, L1, L2, Absent, In, Out) at the end. The download has the same layout, formulas and colours as the Google Sheet month tab. Needs punch data loaded from the Attendance report tab first.</p>
+
+    <div class="toolbar">
+      <select id="matrixMonthSelect"><option value="">Load a punch file first…</option></select>
+      <label style="font-size:12.5px;color:var(--slate)">Late after&nbsp;</label>
+      <input type="text" id="lateCutoff" value="08:30" style="width:70px" />
+      <input type="text" id="holidayInput" placeholder="Holiday dates, e.g. 08-08-2026, 15-08-2026" style="min-width:280px" />
+      <button id="generateMatrixBtn" class="primary">Generate matrix</button>
+      <span style="flex:1"></span>
+      <button id="downloadMonthBtn">Download this month (.xlsx)</button>
+      <button class="primary" id="downloadAllMonthsBtn">Download every month (.xlsx)</button>
+    </div>
+    <p class="hint">Every Sunday of every month and year is detected automatically and painted red. Late = after the cut-off (08:30); L1 = up to 15 minutes after it (08:31-08:45); L2 = later than that (08:46+). Add holiday dates above (comma-separated, DD-MM-YYYY) to make them red too. You can edit In / Out cells in the table below; the other columns recalculate. Edits are kept until you regenerate.</p>
+
+    <p class="hint" id="matrixStatusHint"></p>
+
+    <div class="table-wrap" id="matrixTableWrap" style="max-height:640px;">
+      <table id="matrixTable"><tbody><tr><td style="padding:20px;color:var(--slate)">Nothing generated yet.</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <p class="footer-note">Rule used: first DutyOn punch and last DutyOff punch of each day define the working span. Department, type and designation come from the staff master tab — records for an employee code not listed there are flagged in red so you can add them.</p>
+</div>
+
+<script src="assets/common.js"></script>
+<script src="assets/attendance.js"></script>
+</body>
+</html>

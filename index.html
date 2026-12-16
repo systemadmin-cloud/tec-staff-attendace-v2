@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thangavelu Engineering College — Daily Attendance</title>
+<link rel="stylesheet" href="assets/common.css">
+<style>
+  .home-wrap { max-width: 920px; margin: 0 auto; }
+  .home-hello { text-align: center; margin: 6px 0 26px; color: var(--slate); font-size: 15px; }
+  .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 22px; }
+  .home-card { display: flex; flex-direction: column; gap: 10px; padding: 28px 28px 24px; text-decoration: none; color: var(--ink);
+    background: var(--paper-card); border: 1px solid var(--line); border-top: 5px solid var(--brass); border-radius: 12px;
+    box-shadow: 0 2px 0 rgba(30,85,54,.04); position: relative; overflow: hidden;
+    transition: transform .22s cubic-bezier(.3,.7,.3,1), box-shadow .22s, border-color .22s; animation: cardIn .5s ease both; }
+  .home-card:nth-child(2) { animation-delay: .08s; }
+  .home-card:hover, .home-card:focus-visible { transform: translateY(-5px); box-shadow: 0 14px 30px rgba(30,85,54,.16); border-color: var(--ink-light); outline: none; }
+  .home-card::after { content: ''; position: absolute; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(180,135,46,.18), transparent 70%); transition: transform .3s; }
+  .home-card:hover::after { transform: scale(1.4); }
+  .home-ico { width: 54px; height: 54px; border-radius: 14px; background: var(--ink); display: grid; place-items: center; color: #fff; }
+  .home-ico svg { width: 28px; height: 28px; }
+  .home-card h2 { margin: 6px 0 0; font-size: 20px; font-family: 'IBM Plex Sans', Arial, sans-serif; }
+  .home-card p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--slate); }
+  .home-card ul { margin: 2px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--slate); line-height: 1.7; }
+  .home-go { margin-top: auto; padding-top: 10px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .home-go span { display: inline-block; transition: transform .2s; }
+  .home-card:hover .home-go span { transform: translateX(6px); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .home-card { animation: none; transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap home-wrap">
+  <div class="masthead">
+    <img src="assets/logo.jpg" alt="Thangavelu Engineering College logo" />
+    <div class="titles">
+      <h1>THANGAVELU ENGINEERING COLLEGE</h1>
+      <div class="doc-title">Daily Attendance</div>
+    </div>
+  </div>
+
+  <p class="home-hello">Choose where you want to go.</p>
+
+  <div class="home-grid">
+    <a class="home-card" href="admin.html">
+      <div class="home-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      </div>
+      <h2>Admin Dashboard</h2>
+      <p>Day-wise view read live from the Google Sheet.</p>
+      <ul><li>Present, absent, late 1, late 2, one entry</li><li>Teaching and non-teaching staff</li><li>Add staff and send them to the sheet</li></ul>
+      <div class="home-go">Open dashboard <span>&rarr;</span></div>
+    </a>
+
+    <a class="home-card" href="attendance.html">
+      <div class="home-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg>
+      </div>
+      <h2>Attendance Report</h2>
+      <p>Upload the punch file and prepare the attendance.</p>
+      <ul><li>Staff master</li><li>Attendance report from the punch file</li><li>Monthly matrix (college format) and Google Sheet update</li></ul>
+      <div class="home-go">Open attendance <span>&rarr;</span></div>
+    </a>
+  </div>
+</div>
+</body>
+</html>
