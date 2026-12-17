@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin dashboard — Thangavelu Engineering College</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="assets/common.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <img src="assets/logo.jpg" alt="Thangavelu Engineering College logo" />
+    <div class="titles">
+      <h1>THANGAVELU ENGINEERING COLLEGE</h1>
+      <div class="doc-title">Admin dashboard</div>
+    </div>
+  </div>
+  <nav class="pagebar"><a href="index.html">&#8962; Home</a><a href="admin.html" class="here">Admin dashboard</a><a href="attendance.html">Attendance Report</a></nav>
+
+  <div class="panel active" id="panel-dashboard">
+    <div class="dash-loader" id="dashLoader" role="status" aria-live="polite">
+      <div class="dl-card">
+        <div class="dl-spin"><i></i><i></i><b></b></div>
+        <div class="dl-text">
+          <strong>Fetching the data<span id="dlDots">...</span></strong>
+          <small id="dlSub">Loading from Google Sheet</small>
+          <div class="dl-bar"></div>
+        </div>
+      </div>
+    </div>
+    <div class="dash-bar">
+      <div class="seg" id="dashDateSeg">
+        <button id="dashToday">Today</button>
+        <button id="dashYesterday">Yesterday</button>
+      </div>
+      <button id="dashPrev" title="Previous day">&#9664;</button>
+      <input type="date" id="dashDate" />
+      <button id="dashNext" title="Next day">&#9654;</button>
+      <span class="dash-date-label" id="dashDateLabel"></span>
+      <span style="flex:1"></span>
+      <button id="dashRefreshBtn">Refresh from sheet</button>
+      <button id="dashTestBtn">Test connection</button>
+      <button class="primary" id="dashExportBtn">Download this view (.xlsx)</button>
+    </div>
+    <div id="dashDataInfo" class="hint"></div>
+    <div id="dashNotice"></div>
+
+    <div class="cat-cards" id="dashCatCards"></div>
+
+    <div class="toolbar" style="margin-top:0">
+      <div class="seg" id="dashCatSeg">
+        <button data-cat="all" class="active">All staff</button>
+        <button data-cat="teach">Teaching</button>
+        <button data-cat="non">Non-teaching</button>
+      </div>
+      <div class="seg" id="dashStatusSeg">
+        <button data-status="all" class="active">All<span class="n"></span></button>
+        <button data-status="present">Present<span class="n"></span></button>
+        <button data-status="absent">Absent<span class="n"></span></button>
+        <button data-status="l1">Late 1<span class="n"></span></button>
+        <button data-status="l2">Late 2<span class="n"></span></button>
+        <button data-status="one">One entry<span class="n"></span></button>
+      </div>
+      <input type="text" id="dashSearch" placeholder="Search name, code or dept…" />
+    </div>
+    <p class="hint" id="dashRowHint"></p>
+
+    <div class="table-wrap" style="max-height:560px;">
+      <table>
+        <thead>
+          <tr><th style="width:50px">S.No</th><th style="width:70px">Code</th><th>Staff name</th><th>Dept</th><th>Category</th>
+              <th style="width:70px">In</th><th style="width:70px">Out</th><th style="width:80px">Hours</th><th>Status</th></tr>
+        </thead>
+        <tbody id="dashBody"></tbody>
+      </table>
+    </div>
+
+    <div class="staff-form">
+      <h3>Add staff</h3>
+      <p class="hint" style="margin-top:0">New staff are saved in the staff master and sent to the Google Sheet (every month tab from the current month onward). Staff already in the sheet are skipped.</p>
+      <div class="toolbar" style="margin:6px 0">
+        <input type="text" id="dashNewCode" placeholder="Emp code" style="width:90px" />
+        <input type="text" id="dashNewName" placeholder="Staff name" style="min-width:200px" />
+        <input type="text" id="dashNewDept" list="deptList" placeholder="Dept (pick or type new)" style="width:180px" />
+        <select id="dashNewCat">
+          <option value="TEACHING STAFF">Teaching</option>
+          <option value="NON TEACHING">Non-teaching</option>
+        </select>
+        <select id="dashNewType">
+          <option value="FULL TIME">FULL TIME</option>
+          <option value="PART TIME">PART TIME</option>
+        </select>
+        <button class="primary" id="dashAddStaffBtn">Add staff + send to sheet</button>
+      </div>
+      <div class="toolbar" style="margin:6px 0 0">
+        <button id="dashSyncAllBtn">Send all staff to sheet</button>
+      </div>
+      <div class="status-line" id="dashSyncStatus"></div>
+      <pre class="sync-detail" id="dashSyncDetail"></pre>
+    </div>
+  </div>
+
+  <div class="hist-modal" id="histModal" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+    <div class="hist-box">
+      <div class="hist-head">
+        <div><h2 id="histTitle"></h2><div class="hint" id="histSub" style="margin:2px 0 0"></div></div>
+        <button id="histClose" title="Close (Esc)">&#10005; Close</button>
+      </div>
+      <h3>Month-wise history <span class="hint">(click a month to see its days)</span></h3>
+      <div class="table-wrap" style="max-height:none">
+        <table class="hist-table">
+          <thead><tr><th>Month</th><th>Present</th><th>Absent</th><th>Late 1 (L1)</th><th>Late 2 (L2)</th><th>Late total</th></tr></thead>
+          <tbody id="histMonths"></tbody>
+        </table>
+      </div>
+      <h3 style="margin-top:18px">Details: <span id="histSelLabel"></span></h3>
+      <div id="histDetail"></div>
+    </div>
+  </div>
+
+  <datalist id="deptList"></datalist>
+</div>
+
+<script src="assets/common.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>
