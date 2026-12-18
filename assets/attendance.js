@@ -846,13 +846,55 @@ document.getElementById('downloadAllMonthsBtn').addEventListener('click', async 
     });
     stEl.className = 'status-line';
     stEl.textContent = (dry ? 'Preview: ' : 'Done: ') + total + (total === 1 ? ' new entry' : ' new entries') + (dry ? ' would be added.' : ' added to the sheet.');
+    if (out.fileDates) {
+      const ks = Object.keys(out.fileDates).sort().slice(-3);
+      lines.push('Script received punches for: ' + ks.map(k => k + ' (' + out.fileDates[k] + ')').join(', '));
+    }
+    out.months.forEach(m => { if (m.missingDays && m.missingDays.length) lines.push(m.sheet + ': NO column in the sheet for day(s) ' + m.missingDays.join(', ') + ' - nothing written for them'); });
     detEl.textContent = lines.join('\n');
+    if (!dry) verifyAfterSend(lines);
+  }
+
+  // Read the newest date of the file back from the sheet, so a silent failure is visible right here.
+  function readMonth(y, m) {
+    if (inApps) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(new Error(e.message))).getMonthFromSheet(y, m, secEl.value));
+    return new Promise((res, rej) => {
+      const cb = '__vcb_' + Date.now(), sc = document.createElement('script');
+      const t = setTimeout(() => { delete window[cb]; sc.remove(); rej(new Error('no answer in 25 s')); }, 25000);
+      window[cb] = d => { clearTimeout(t); delete window[cb]; sc.remove(); res(d); };
+      sc.onerror = () => { clearTimeout(t); sc.remove(); rej(new Error('web app returned a page, not data')); };
+      sc.src = urlEl.value.trim() + '?action=getMonth&y=' + y + '&m=' + m + '&secret=' + encodeURIComponent(secEl.value) + '&callback=' + cb + '&_=' + Date.now();
+      document.head.appendChild(sc);
+    });
+  }
+  function verifyAfterSend(lines) {
+    if (!processed.length) return;
+    const last = processed.reduce((a, b) => (b.date > a ? b.date : a), processed[0].date);
+    const y = last.getFullYear(), m = last.getMonth() + 1, d = last.getDate();
+    const inFile = processed.filter(p => p.date.getTime() === last.getTime() && p.firstIn).length;
+    const label = String(d).padStart(2, '0') + '-' + String(m).padStart(2, '0') + '-' + y;
+    lines.push('', 'Check: file has ' + inFile + ' staff with an In punch on ' + label + '. Reading the sheet back…');
+    detEl.textContent = lines.join('\n');
+    readMonth(y, m).then(out => {
+      let msg;
+      if (!out || !out.ok) msg = 'Sheet read-back failed: ' + (out && out.error ? out.error : 'no response');
+      else if (!out.found) msg = 'Sheet has NO month tab for ' + String(m).padStart(2, '0') + '-' + y + ' (' + out.sheet + '). Create it (Attendance > Create next month sheet).';
+      else if (!out.days[d]) msg = 'Tab ' + out.sheet + ' has NO column block for ' + label + ', so nothing could be written. Run Attendance > Repair all month sheets.';
+      else {
+        const n = out.days[d].v.filter(v => v[0] && v[0] !== '0:00').length;
+        msg = 'Sheet ' + out.sheet + ' now has ' + n + ' In punches on ' + label + ' (file: ' + inFile + ').' +
+              (n === 0 ? '  NOTHING was written for this date: the Apps Script (processAlog in WebUpload.gs) skipped it.' :
+               n < inFile ? '  Some staff are missing: see "codes not in sheet" above (add them in the staff master / dashboard).' : '  OK.');
+      }
+      lines[lines.length - 1] = 'Check: ' + msg;
+      detEl.textContent = lines.join('\n');
+    }).catch(e => { lines[lines.length - 1] = 'Check failed: ' + e.message; detEl.textContent = lines.join('\n'); });
   }
   function fail(msg) { stEl.className = 'status-line err'; stEl.textContent = msg; }
 
   function send(dry) {
     if (!processed.length) { alert('Load a punch file on this tab first.'); return; }
-    try { localStorage.setItem('att_sync_url', urlEl.value.trim()); localStorage.setItem('att_sync_secret', secEl.value); } catch (e) {}
+    try {  } catch (e) {}
     stEl.className = 'status-line';
     stEl.textContent = dry ? 'Checking…' : 'Updating…';
     detEl.textContent = '';
